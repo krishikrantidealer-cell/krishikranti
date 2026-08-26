@@ -854,7 +854,9 @@ class _OrderCardState extends State<_OrderCard>
     final theme = Theme.of(context);
     final l10n = AppLocalizations.of(context)!;
     final statusColor = _getStatusColor(widget.order.orderStatus, theme);
-    final isPartial = widget.order.paymentMethod.toLowerCase() == 'partial';
+    final isPartial = widget.order.paymentMethod.toLowerCase() == 'partial' ||
+        ((widget.order.advanceAmount ?? 0) > 0 &&
+            (widget.order.remainingAmount ?? 0) > 0);
 
     return GestureDetector(
       onTapDown: (_) => _cardController.forward(),

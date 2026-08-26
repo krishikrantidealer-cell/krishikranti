@@ -1247,7 +1247,9 @@ class _OrderDetailScreenState extends State<OrderDetailScreen>
   }
 
   Widget _buildCompactPaymentSummary(ThemeData theme) {
-    bool isPartial = _currentOrder!.paymentMethod.toLowerCase() == 'partial';
+    bool isPartial = _currentOrder!.paymentMethod.toLowerCase() == 'partial' ||
+        ((_currentOrder!.advanceAmount ?? 0) > 0 &&
+            (_currentOrder!.remainingAmount ?? 0) > 0);
 
     return Container(
       padding: const EdgeInsets.all(16),

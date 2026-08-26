@@ -73,6 +73,15 @@
                 <category android:name="android.intent.category.BROWSABLE" />
                 <data android:scheme="fb1312837137726729" />
             </intent-filter>
+                    <!-- Intent filter for WhatsApp App Links (krishikranti.com) -->
+            <intent-filter android:autoVerify="true">
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data
+                    android:scheme="https"
+                    android:host="krishikranti.com" />
+            </intent-filter>
         </activity>
 
         <!-- flutter_downloader: Disable WorkManagerInitializer auto-init via androidx.startup.
