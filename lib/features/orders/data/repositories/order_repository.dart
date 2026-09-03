@@ -108,6 +108,8 @@ class OrderRepository {
   Future<Map<String, dynamic>> initializePayment({
     required String paymentMethod,
     int? partialPercent,
+    List<Map<String, dynamic>>? items,
+    String? couponCode,
   }) async {
     try {
       final response = await HttpService.post(
@@ -115,6 +117,8 @@ class OrderRepository {
         body: {
           'paymentMethod': paymentMethod == 'online' ? 'Online' : 'Partial',
           if (partialPercent != null) 'partialPercent': partialPercent,
+          if (items != null && items.isNotEmpty) 'items': items,
+          if (couponCode != null && couponCode.isNotEmpty) 'couponCode': couponCode,
         },
       );
       if (response.statusCode == 200) {
@@ -140,6 +144,8 @@ class OrderRepository {
     String? razorpaySignature,
     double? advanceAmount,
     double? remainingAmount,
+    List<Map<String, dynamic>>? items,
+    String? couponCode,
   }) async {
     try {
       final response = await HttpService.post(
@@ -152,9 +158,11 @@ class OrderRepository {
           if (razorpaySignature != null) 'razorpaySignature': razorpaySignature,
           if (advanceAmount != null) 'advanceAmount': advanceAmount,
           if (remainingAmount != null) 'remainingAmount': remainingAmount,
+          if (items != null && items.isNotEmpty) 'items': items,
+          if (couponCode != null && couponCode.isNotEmpty) 'couponCode': couponCode,
         },
       );
-      if (response.statusCode == 201) {
+      if (response.statusCode == 200 || response.statusCode == 201) {
         final data = jsonDecode(response.body);
         // Invalidate cache so new order appears immediately next time
         await clearCache();

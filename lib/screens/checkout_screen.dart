@@ -225,6 +225,19 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
 
   Future<void> _processPayment() async {
     final l10n = AppLocalizations.of(context)!;
+    final cartService = Provider.of<CartService>(context, listen: false);
+
+    if (cartService.items.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text("Your cart is empty. Please add items to proceed."),
+          backgroundColor: Colors.red,
+          behavior: SnackBarBehavior.floating,
+        ),
+      );
+      return;
+    }
+
     if (selectedPaymentMethod == null) {
       ScaffoldMessenger.of(
         context,
@@ -245,6 +258,28 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
   Future<void> _startRazorpayPayment() async {
     setState(() => _isProcessing = true);
 
+    final cartService = Provider.of<CartService>(context, listen: false);
+    if (cartService.pendingSyncTask != null) {
+      await cartService.pendingSyncTask;
+    }
+
+    final itemsPayload = cartService.items
+        .map(
+          (item) => {
+            'productId': item.productId,
+            'variantId': item.variantId,
+            'title': item.productName,
+            'image': item.productImage,
+            'quantity': item.qty,
+            'price': item.price,
+            'packVolume': item.packVolume,
+            'basePackingUnit': item.basePackingUnit,
+            'basePacking': item.basePacking,
+            'variant': item.variant,
+          },
+        )
+        .toList();
+
     String? razorpayOrderId;
     int amountInPaise;
 
@@ -257,6 +292,8 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
         partialPercent: selectedPaymentMethod == 'partial'
             ? selectedPartialPercent
             : null,
+        items: itemsPayload,
+        couponCode: cartService.appliedCoupon,
       );
 
       razorpayOrderId = razorpayOrder['id'];
@@ -404,7 +441,24 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
             }
           : <String, String>{};
 
-      // 1. Place Order securely with signature verification fields
+      final itemsPayload = cartService.items
+          .map(
+            (item) => {
+              'productId': item.productId,
+              'variantId': item.variantId,
+              'title': item.productName,
+              'image': item.productImage,
+              'quantity': item.qty,
+              'price': item.price,
+              'packVolume': item.packVolume,
+              'basePackingUnit': item.basePackingUnit,
+              'basePacking': item.basePacking,
+              'variant': item.variant,
+            },
+          )
+          .toList();
+
+      // 1. Place Order securely with signature verification fields & safety items snapshot
       final placedOrder = await orderRepository.placeOrder(
         paymentMethod: selectedPaymentMethod == 'online' ? 'Online' : 'Partial',
         shippingAddress: shippingAddress,
@@ -417,6 +471,8 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
         remainingAmount: selectedPaymentMethod == 'partial'
             ? remainingAmount
             : null,
+        items: itemsPayload,
+        couponCode: cartService.appliedCoupon,
       );
 
       _orderPlaced = true; // Mark order as successfully placed
@@ -639,7 +695,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
     _lastFinalTotal = cartService.totalAmount;
     _lastItemCount = cartService.totalCount;
 
-    if (cartService.items.isEmpty) {
+    if (cartService.items.isEmpty && !_orderPlaced && !_isProcessing) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (mounted) {
           Navigator.pop(context);
@@ -2439,8 +2495,10 @@ class _ProcessingOverlayState extends State<_ProcessingOverlay>
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: Colors.white,
+    return PopScope(
+      canPop: false,
+      child: Scaffold(
+        backgroundColor: Colors.white,
       body: Center(
         child: Padding(
           padding: const EdgeInsets.symmetric(horizontal: 32.0, vertical: 40.0),
@@ -2549,6 +2607,7 @@ class _ProcessingOverlayState extends State<_ProcessingOverlay>
           ),
         ),
       ),
+    ),
     );
   }
 }

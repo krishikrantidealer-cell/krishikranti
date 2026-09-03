@@ -3246,34 +3246,56 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
     );
   }
 
-  void _handleBuyNow() {
-    final cartService = Provider.of<CartService>(context, listen: false);
-    final hasItems = _product.variants.any(
-      (v) => cartService.getVariantQty(v.id) > 0,
-    );
+  bool _isNavigatingToCheckout = false;
 
-    if (!hasItems) {
-      final targetVariant =
-          _selectedVariant ??
-          (_product.variants.isNotEmpty ? _product.variants.first : null);
-      if (targetVariant != null) {
-        _syncVariantWithCart(targetVariant, 1);
-        HapticFeedback.mediumImpact();
-        Navigator.push(
-          context,
-          MaterialPageRoute(builder: (_) => const CheckoutScreen()),
-        );
-      } else {
-        _showError(l10n.pleaseSelectPackSize);
+  Future<void> _handleBuyNow() async {
+    if (_isNavigatingToCheckout) return;
+    _isNavigatingToCheckout = true;
+
+    try {
+      final cartService = Provider.of<CartService>(context, listen: false);
+      final hasItems = _product.variants.any(
+        (v) => cartService.getVariantQty(v.id) > 0,
+      );
+
+      if (!hasItems) {
+        final targetVariant =
+            _selectedVariant ??
+            (_product.variants.isNotEmpty ? _product.variants.first : null);
+        if (targetVariant != null) {
+          _syncVariantWithCart(targetVariant, 1);
+          HapticFeedback.mediumImpact();
+          if (cartService.pendingSyncTask != null) {
+            await cartService.pendingSyncTask;
+          }
+          if (!mounted) return;
+          Navigator.push(
+            context,
+            MaterialPageRoute(builder: (_) => const CheckoutScreen()),
+          );
+        } else {
+          _showError(l10n.pleaseSelectPackSize);
+        }
+        return;
       }
-      return;
-    }
 
-    HapticFeedback.mediumImpact();
-    Navigator.push(
-      context,
-      MaterialPageRoute(builder: (_) => const CheckoutScreen()),
-    );
+      if (cartService.pendingSyncTask != null) {
+        await cartService.pendingSyncTask;
+      }
+      if (!mounted) return;
+
+      HapticFeedback.mediumImpact();
+      Navigator.push(
+        context,
+        MaterialPageRoute(builder: (_) => const CheckoutScreen()),
+      );
+    } finally {
+      Future.delayed(const Duration(milliseconds: 1000), () {
+        if (mounted) {
+          _isNavigatingToCheckout = false;
+        }
+      });
+    }
   }
 
   void _showError(String msg) {

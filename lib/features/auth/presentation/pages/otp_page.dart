@@ -195,7 +195,9 @@ class _OtpPageState extends State<OtpPage> {
       SmartAuth.instance
           .getAppSignature()
           .then((signature) {
-            debugPrint('[SMS-RETRIEVER] Android App Signature Hash: $signature');
+            debugPrint(
+              '[SMS-RETRIEVER] Android App Signature Hash: $signature',
+            );
           })
           .catchError((error) {
             debugPrint('[SMS-RETRIEVER] Error getting app signature: $error');
@@ -398,8 +400,9 @@ class _OtpPageState extends State<OtpPage> {
                       errorText: _errorText,
                       forceErrorState: _errorText != null,
                       autofillHints: const [AutofillHints.oneTimeCode],
-                      smsRetriever:
-                          (!kIsWeb && Platform.isAndroid) ? smsRetriever : null,
+                      smsRetriever: (!kIsWeb && Platform.isAndroid)
+                          ? smsRetriever
+                          : null,
                       onCompleted: (pin) => _verifyOtp(phoneNumber),
                       onChanged: (val) {
                         if (_errorText != null) {
