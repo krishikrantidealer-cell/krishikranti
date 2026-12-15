@@ -84,6 +84,7 @@ void main() async {
 
   // Initialize Meta/Facebook SDK in background to avoid blocking main thread
   MetaAnalyticsService.initialize();
+  MetaAnalyticsService.logAppLaunch();
 
   // Set global system UI style
   SystemChrome.setSystemUIOverlayStyle(

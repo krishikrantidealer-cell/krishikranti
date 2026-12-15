@@ -558,6 +558,17 @@ class MetaAnalyticsService {
     }
   }
 
+  /// Logs when the user opens the mobile app
+  static Future<void> logAppLaunch() async {
+    try {
+      await _logToDatabase('app_launch', {
+        'details': 'Opened KrishiKranti app',
+      });
+    } catch (e) {
+      debugPrint("⚠️ Telemetry: Failed to log app_launch: $e");
+    }
+  }
+
   /// Logs when a user logs in
   static Future<void> logLogin({
     String loginMethod = 'OTP',
